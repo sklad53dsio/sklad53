@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { --bg:#eceff1; --panel:#fff; --ink:#1c2329; --muted:#5f6b74; --line:#d5dbe0; --head:#2f3b45;
+          --accent:#1e6fd9; --ok:#1f9d55; --err:#c62828; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { margin:0; padding:0; background:var(--bg); color:var(--ink); width:100%; max-width:100%; overflow-x:hidden;
+    font:15px/1.35 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-text-size-adjust:none; -moz-text-size-adjust:none; text-size-adjust:none; }
+  header { background:var(--head); color:#fff; padding:12px 14px 10px; position:sticky; top:0; z-index:30; }
+  h1 { font-size:18px; margin:0; }
+  .ts { font-size:12.5px; color:#c9d3da; margin-top:2px; }
+  .tabs { display:flex; gap:4px; margin-top:10px; background:rgba(255,255,255,.1); padding:3px; border-radius:10px; }
+  .tab { flex:1; border:0; background:transparent; color:#dfe6eb; padding:8px 2px; border-radius:8px; font-size:14px; font-weight:600; }
+  .tab.on { background:#fff; color:var(--head); }
+  main { padding:10px 10px 40px; }
+  .card { background:var(--panel); border:1px solid rgba(0,0,0,.08); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .card h2 { font-size:15px; margin:0 0 8px; color:var(--muted); font-weight:600; }
+  label.f { display:block; font-size:12.5px; color:var(--muted); margin-top:8px; }
+  .in { display:block; width:100%; margin-top:3px; font-size:16px; padding:9px 10px; border:1px solid var(--line);
+        border-radius:8px; background:#fbfcfd; color:var(--ink); min-height:42px; }
+  .in.bad { border-color:var(--err); background:#fff5f5; }
+  .in[readonly] { background:#f0f2f4; color:var(--muted); }
+  .row2 { display:grid; grid-template-columns:minmax(0,1fr) 96px; gap:8px; }
+  .hint { font-size:12.5px; color:var(--muted); margin-top:3px; }
+  .hint.warn { color:#a15c00; } .hint.err { color:var(--err); }
+  .sug { position:relative; }
+  .list { position:absolute; left:0; right:0; top:100%; z-index:20; background:#fff; border:1px solid var(--line);
+          border-radius:8px; margin-top:2px; max-height:260px; overflow-y:auto; box-shadow:0 6px 18px rgba(0,0,0,.12); }
+  .opt { padding:10px; border-bottom:1px solid #eef1f3; font-size:14.5px; }
+  .opt small { color:var(--muted); } .opt:last-child { border-bottom:0; } .opt:active { background:#e8f0fb; }
+  .pos { border-left:4px solid var(--accent); }
+  .posh { display:flex; align-items:center; justify-content:space-between; }
+  .posh b { font-size:14px; color:var(--muted); }
+  .del { border:0; background:none; color:var(--err); font-size:14px; padding:6px 4px; }
+  .btn { display:block; width:100%; border:0; border-radius:10px; padding:14px; font-size:16px; font-weight:700; margin-top:8px; text-align:center; text-decoration:none; }
+  .add { background:#e3e8ec; color:var(--ink); }
+  .go { background:var(--ok); color:#fff; font-size:17px; padding:16px; }
+  .wa { background:#25d366; color:#fff; }
+  .sec { background:#e3e8ec; color:var(--ink); font-weight:600; }
+  .red { background:#fdecea; color:var(--err); font-weight:600; }
+  .armed { background:var(--err) !important; color:#fff !important; }
+  .small { padding:9px; font-size:14px; margin-top:6px; }
+  .preview { white-space:pre-wrap; font-size:14px; background:#f6f8f9; border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .errbox { color:var(--err); font-size:14px; margin-top:8px; }
+  .hidden { display:none !important; }
+  .msg { padding:22px 14px; text-align:center; color:var(--muted); }
+  .st { display:inline-block; font-size:12.5px; font-weight:700; padding:2px 8px; border-radius:10px; background:#eceff1; }
+  .st.wait { background:#fff3cd; color:#7a5300; } .st.ok { background:#d9f5e3; color:#11683a; }
+  .st.rej { background:#fdecea; color:#a31515; } .st.wd { background:#eceff1; color:#5f6b74; }
+  .ztxt { white-space:pre-wrap; font-size:13.5px; margin-top:6px; }
+  .meta { font-size:13px; color:var(--muted); margin-top:3px; }
+  .bar { display:flex; gap:8px; } .bar .btn { flex:1; }
+  .molbar { display:flex; align-items:center; gap:8px; }
+  .molbar div { flex:1; font-weight:600; }
+  /* мигание: зелёное — следующее поле, жёлтое — место выгрузки для МОЛ */
+  @keyframes blinkG { 0%,100% { background:#fbfcfd; border-color:var(--line); box-shadow:none; }
+                      50% { background:#ccff90; border-color:#64dd17; box-shadow:0 0 0 3px rgba(118,255,3,.55); } }
+  @keyframes blinkY { 0%,100% { background:#fbfcfd; border-color:var(--line); box-shadow:none; }
+                      50% { background:#fff59d; border-color:#fbc02d; box-shadow:0 0 0 3px rgba(255,235,59,.6); } }
+  .blink-g { animation:blinkG 1s ease-in-out infinite; }
+  .ulh { display:flex; align-items:center; justify-content:space-between; margin-top:8px; }
+  .mic { border:1px solid var(--line); background:#fff; border-radius:16px; padding:5px 10px; font-size:13.5px; color:var(--ink); }
+  .mic.on { background:#fdecea; border-color:var(--err); color:var(--err); }
+  textarea.in { resize:vertical; font-family:inherit; line-height:1.35; }
+  .stamp { display:flex; align-items:center; gap:10px; background:#1f9d55; color:#fff; border-radius:12px; padding:10px 14px; margin-bottom:10px; }
+  .stamp b { display:block; font-size:18px; letter-spacing:.3px; }
+  .stamp small { display:block; font-size:13px; opacity:.9; white-space:pre; }
+  .stamp-ic { width:34px; height:34px; border-radius:50%; background:#fff; color:#1f9d55; font-size:22px; font-weight:900;
+              display:flex; align-items:center; justify-content:center; flex:none; }
+  .blink-y { animation:blinkY 1s ease-in-out infinite; }
+</style>
+<script>
+// Подгонка под ширину экрана телефона: рамка Google бывает шире экрана
+(function () {
+  function fit() {
+    var sw = (window.screen && screen.width) || 0, w = window.innerWidth || 0;
+    var v = (sw && w > sw + 2) ? sw + 'px' : '';
+    document.documentElement.style.maxWidth = v;
+    if (document.body) document.body.style.maxWidth = v;
+  }
+  fit();
+  document.addEventListener('DOMContentLoaded', fit);
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+})();
+</script>
+<title>Заявка на ТМЦ</title>
+<link rel="manifest" href="manifest-zayavka.json">
+<link rel="icon" href="icon-zayavka-192.png">
+<link rel="apple-touch-icon" href="icon-zayavka-192.png">
+<meta name="theme-color" content="#2a8c80">
+<script src="config.js"></script>
+<script src="api.js"></script>
+</head>
+<body data-k="" data-mode="">
+<header>
+  <h1>Заявка на ТМЦ</h1>
+  <div class="ts" id="ts">Загрузка списков…</div>
+  <div class="tabs">
+    <button class="tab on" data-tab="new">Новая заявка</button>
+    <button class="tab" data-tab="mine">Мои заявки</button>
+    <button class="tab" data-tab="mol">Для МОЛ</button>
+  </div>
+</header>
+
+<div class="msg" id="loading">Загрузка…</div>
+<div style="position:fixed;bottom:2px;right:6px;font-size:10px;color:#9aa6ad;pointer-events:none">в. 16.12.2026-Е</div>
+
+<!-- ================= НОВАЯ ЗАЯВКА ================= -->
+<main id="v-new" class="hidden">
+  <div id="newForm"></div>
+  <div id="newSent" class="hidden">
+    <section class="card">
+      <h2 id="sentTitle">Заявка отправлена</h2>
+      <div class="preview" id="sentText"></div>
+      <a class="btn wa" id="sentWa" href="#" target="_blank" rel="noopener">Сообщить МОЛ в WhatsApp</a>
+      <button class="btn add" id="sentNew">Новая заявка</button>
+    </section>
+  </div>
+</main>
+
+<!-- ================= МОИ ЗАЯВКИ ================= -->
+<main id="v-mine" class="hidden">
+  <button class="btn sec small" id="mineRefresh">↻ Обновить</button>
+  <div id="mineList"><div class="msg">Загрузка…</div></div>
+</main>
+
+<!-- ================= ДЛЯ МОЛ ================= -->
+<main id="v-mol" class="hidden">
+  <section class="card hidden" id="molLogin">
+    <h2>Вход МОЛ</h2>
+    <label class="f">Код МОЛ<input class="in" id="lgCode" inputmode="numeric" autocomplete="off"></label>
+    <label class="f">PIN (4 цифры)<input class="in" id="lgPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <button class="btn go" id="lgBtn">Войти</button>
+    <div class="errbox" id="lgErr"></div>
+    <div class="hint">PIN выдаёт администратор. Вход действует до конца дня.</div>
+  </section>
+
+  <section class="card hidden" id="molPin">
+    <h2>Придумайте свой PIN</h2>
+    <div class="hint">PIN из 4 цифр, не равный коду МОЛ. Его будете знать только вы.</div>
+    <label class="f">Новый PIN<input class="in" id="np1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <label class="f">Повторите PIN<input class="in" id="np2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <button class="btn go" id="npBtn">Сохранить PIN</button>
+    <div class="errbox" id="npErr"></div>
+  </section>
+
+  <div id="molHome" class="hidden">
+    <section class="card">
+      <div class="molbar"><div id="molTitle"></div><button class="btn sec small" style="width:auto;margin:0" id="molOut">Выйти</button></div>
+      <label class="f" id="whoWrap">Кто подтверждает<select class="in" id="molWho"></select></label>
+      <div class="bar">
+        <button class="btn sec small" id="molRefresh">↻ Обновить</button>
+        <button class="btn sec small" id="molCreate">＋ Своя заявка</button>
+      </div>
+    </section>
+    <div id="molWait"></div>
+    <div id="molDone"></div>
+  </div>
+
+  <div id="molEdit" class="hidden">
+    <section class="card">
+      <h2 id="meTitle"></h2>
+      <div class="meta" id="meMeta"></div>
+      <label class="f" id="meWhoWrap">Кто подтверждает<select class="in" id="meWho"></select></label>
+    </section>
+    <div id="meForm"></div>
+    <button class="btn go" id="meConfirm">Подтверждаю</button>
+    <div class="errbox" id="meErr"></div>
+    <button class="btn red" id="meRejectOpen">Отклонить заявку</button>
+    <section class="card hidden" id="meRejectBox">
+      <label class="f">Причина отклонения<input class="in" id="meReason" autocomplete="off"></label>
+      <button class="btn red" id="meReject">Отклонить</button>
+    </section>
+    <button class="btn red" id="meDelete">Удалить заявку</button>
+    <button class="btn sec" id="meBack">← К списку</button>
+  </div>
+
+  <div id="molResult" class="hidden">
+    <section class="card">
+      <h2 id="mrTitle">Заявка подтверждена</h2>
+      <div class="stamp"><span class="stamp-ic">✓</span><div><b>МОЛ подтвердил</b><small id="mrStamp"></small></div></div>
+      <div class="preview" id="mrText"></div>
+      <a class="btn wa" id="mrWa" href="#" target="_blank" rel="noopener">Отправить в WhatsApp</a>
+      <button class="btn sec" id="mrCopy">Скопировать текст</button>
+      <div class="hint" id="mrHint"></div>
+      <button class="btn add" id="mrBack">← К списку заявок</button>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // Ключ: со страницы Google — из шаблона; на GitHub Pages — из ссылки (?k=...), запоминается на телефоне
+  var KEY = (function (slot) {
+    var k = document.body.getAttribute('data-k') || '';
+    if (k) return k;
+    try { k = new URLSearchParams(location.search).get('k') || ''; } catch (e) { k = ''; }
+    try { if (k) localStorage.setItem(slot, k); else k = localStorage.getItem(slot) || ''; } catch (e) {}
+    return k;
+  })('sklad53_key_z');
+  var IS_MOL = document.body.getAttribute('data-mode') === 'mol';
+  var molTab = document.querySelector('.tab[data-tab="mol"]');
+  if (!IS_MOL) molTab.classList.add('hidden');
+  var LS = 'sklad53_z2_';
+  var R = null;
+  var curTab = 'new';
+
+  // ---------- общее ----------
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(LS + k) || 'null'); localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { return null; } }
+  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  function run(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (ok, fail) {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { fail(e && e.message ? e.message : String(e)); });
+      r[fn].apply(r, args);
+    });
+  }
+  function token() {
+    var t = ls('token');
+    if (!t) { t = ''; for (var i = 0; i < 32; i++) t += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)); ls('token', t); }
+    return t;
+  }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function fmtDate(v) { if (!v) return ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) { var p = v.split('-'); return p[2] + '.' + p[1] + '.' + p[0]; } return v; }
+  function isoDate(v) { var m = String(v || '').match(/^(\d\d)\.(\d\d)\.(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : v; }
+  // Кнопка удаления в два нажатия: «Удалить» -> «Точно удалить?»
+  function twoStep(btn, action) {
+    var armed = false, t = null, label = btn.textContent;
+    btn.onclick = function () {
+      if (!armed) {
+        armed = true; btn.textContent = 'Точно удалить?'; btn.classList.add('armed');
+        t = setTimeout(function () { armed = false; btn.textContent = label; btn.classList.remove('armed'); }, 4000);
+        return;
+      }
+      clearTimeout(t); btn.disabled = true; btn.textContent = 'Удаление…';
+      action(function (err) { btn.disabled = false; armed = false; btn.textContent = label; btn.classList.remove('armed'); if (err) alertBox(err); });
+    };
+  }
+  function stClass(s) { return s === 'Подтверждена' ? 'ok' : s === 'Отклонена' ? 'rej' : s === 'Отозвана' ? 'wd' : 'wait'; }
+
+  // нормализация, как в программе Excel
+  var LAT = { 'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X' };
+  function norm(s) { return String(s == null ? '' : s).replace(/ /g,' ').replace(/[\r\n]/g,' ').replace(/ {2,}/g,' ').replace(/^ +| +$/g,'').toLowerCase(); }
+  function lat(s) { return s.toUpperCase().replace(/[АВЕКМНОРСТХ]/g, function (c) { return LAT[c]; }); }
+  function compact(s) { return s.replace(/[\x00-\x2F\x3A-\x40\x5B-\x60\x7B-\x7F]/g, ''); }
+  function key(s) { return lat(norm(s)); }
+  function wordsIn(a, ca, q) {
+    var w = q.split(' ');
+    for (var i = 0; i < w.length; i++) {
+      if (!w[i]) continue;
+      if (a.indexOf(w[i]) < 0) { var cw = compact(w[i]); if (cw.length < 3 || ca.indexOf(cw) < 0) return false; }
+    }
+    return true;
+  }
+  function findItem(v) { var k = key(v); for (var i = 0; i < R.items.length; i++) if (R.items[i].k === k) return R.items[i]; return null; }
+  function findProj(v) { var k = key(v); for (var i = 0; i < R.proj.length; i++) if (R.proj[i].k === k) return R.proj[i]; return null; }
+  function findMol(v) { var k = key(v); for (var i = 0; i < R.mol.length; i++) if (key(R.mol[i].code) === k) return R.mol[i]; return null; }
+
+  // ---------- подсказки ----------
+  function attachSuggest(input, listEl, source, onPick) {
+    function draw() {
+      var res = source(key(input.value));
+      if (!res.length) { listEl.classList.add('hidden'); return; }
+      listEl.innerHTML = res.map(function (r, i) { return '<div class="opt" data-i="' + i + '">' + r.html + '</div>'; }).join('');
+      listEl.classList.remove('hidden');
+      Array.prototype.forEach.call(listEl.querySelectorAll('.opt'), function (o) {
+        o.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        o.addEventListener('click', function () { onPick(res[+o.getAttribute('data-i')]); listEl.classList.add('hidden'); });
+      });
+    }
+    input.addEventListener('input', draw);
+    input.addEventListener('focus', draw);
+    input.addEventListener('blur', function () { setTimeout(function () { listEl.classList.add('hidden'); }, 150); });
+  }
+  function itemSource(q) {
+    if (!q) return [];
+    var out = [];
+    for (var i = 0; i < R.items.length && out.length < 40; i++) {
+      var it = R.items[i];
+      if (wordsIn(it.k, it.ck, q)) out.push({ value: it.name, unit: it.unit, html: esc(it.name) + (it.unit ? ' <small>· ' + esc(it.unit) + '</small>' : '') });
+    }
+    return out;
+  }
+  function projSource(q) {
+    var out = [];
+    for (var i = 0; i < R.proj.length && out.length < 40; i++) {
+      var p = R.proj[i];
+      if (!q || p.k.indexOf(q) >= 0 || p.ck.indexOf(compact(q)) >= 0) out.push({ value: p.name, html: esc(p.name) });
+    }
+    return out;
+  }
+  function molSource(q) {
+    var out = [];
+    for (var i = 0; i < R.mol.length && out.length < 40; i++) {
+      var m = R.mol[i];
+      if (!q || m.k.indexOf(q) >= 0) out.push({ value: m.code, html: '<b>' + esc(m.code) + '</b> <small>· ' + esc(m.smu) + '</small>' });
+    }
+    return out;
+  }
+
+  // ---------- мигание полей ----------
+  // Зелёное: первое незаполненное обязательное поле (по очереди). Жёлтое: «место выгрузки» — только у МОЛ.
+  function fieldOk(el) {
+    var v = el.value.trim();
+    if (!v) return false;
+    if (el.classList.contains('f-mol')) return !!findMol(v);
+    if (el.classList.contains('f-proj')) return !!findProj(v);
+    if (el.classList.contains('f-qty')) return /^\d+([.,]\d+)?$/.test(v) && parseFloat(v.replace(',', '.')) > 0;
+    if (el.classList.contains('f-pin')) return /^\d{4}$/.test(v);
+    return true;
+  }
+  function guide(root) {
+    if (!root) return;
+    var req = root.querySelectorAll('.req');
+    var first = null;
+    Array.prototype.forEach.call(req, function (el) {
+      el.classList.remove('blink-g');
+      if (!first && el.offsetParent !== null && !fieldOk(el)) first = el;
+    });
+    if (first) first.classList.add('blink-g');
+    var molMode = root.getAttribute('data-mode') === 'mol';
+    Array.prototype.forEach.call(root.querySelectorAll('.f-unload'), function (el) {
+      el.classList.toggle('blink-y', molMode && !el.value.trim());
+    });
+  }
+
+  // ---------- форма заявки (для составителя и для МОЛ) ----------
+  // mode: 'author' | 'mol'
+  function Form(container, mode, data, onChange) {
+    data = data || {};
+    container.innerHTML = '';
+    container.setAttribute('data-mode', mode);
+    var head = null;
+    if (mode === 'author') {
+      head = document.createElement('section');
+      head.className = 'card';
+      head.innerHTML =
+        '<h2>Общие данные</h2>' +
+        '<label class="f">ФИО составителя<input class="in req f-fio" autocomplete="off"></label>' +
+        '<label class="f">Дата заявки<input class="in req f-date" type="date"></label>' +
+        '<label class="f">Код МОЛ</label>' +
+        '<div class="sug"><input class="in req f-mol" placeholder="Код или СМУ" autocomplete="off"><div class="list hidden"></div></div>' +
+        '<div class="hint mhint"></div>';
+      container.appendChild(head);
+      var fio = head.querySelector('.f-fio'), date = head.querySelector('.f-date'), mol = head.querySelector('.f-mol');
+      fio.value = data.author || ls('fio') || '';
+      date.value = isoDate(data.date) || today();
+      mol.value = data.mol || '';
+      if (data.lockMol) mol.readOnly = true;
+      var mh = head.querySelector('.mhint');
+      var molChk = function () {
+        var m = findMol(mol.value);
+        mol.classList.remove('bad');
+        mh.className = 'hint mhint' + (!m && mol.value.trim() ? ' err' : '');
+        mh.textContent = m ? m.smu : (mol.value.trim() ? 'Такого кода МОЛ нет в списке' : '');
+      };
+      attachSuggest(mol, head.querySelector('.list'), molSource, function (r) { mol.value = r.value; molChk(); changed(); });
+      mol.addEventListener('input', molChk);
+      molChk();
+    }
+    var posBox = document.createElement('div');
+    container.appendChild(posBox);
+    var addBtn = document.createElement('button');
+    addBtn.className = 'btn add';
+    addBtn.textContent = '＋ Добавить позицию';
+    container.appendChild(addBtn);
+
+    function changed() { guide(container); if (onChange) onChange(); }
+    container.oninput = changed;
+    container.onchange = changed;
+
+    function renumber() { Array.prototype.forEach.call(posBox.querySelectorAll('.pos'), function (p, i) { p.querySelector('.num').textContent = 'Позиция ' + (i + 1); }); }
+    function checkName(div) {
+      var el = div.querySelector('.f-name'), v = el.value.trim(), h = div.querySelector('.nhint');
+      el.classList.remove('bad');
+      var it = v ? findItem(v) : null;
+      if (v && !it) { h.className = 'hint nhint warn'; h.textContent = 'Нет в списке — будет отправлено как написано (с пометкой)'; }
+      else { h.className = 'hint nhint'; h.textContent = it ? '✓ ' + it.name.replace(/\s+/g, ' ') : ''; }
+    }
+    function checkProj(div) {
+      var el = div.querySelector('.f-proj'), v = el.value.trim(), h = div.querySelector('.phint');
+      el.classList.remove('bad');
+      if (v && !findProj(v)) { h.className = 'hint phint err'; h.textContent = 'Выберите шифр из списка'; }
+      else { h.className = 'hint phint'; h.textContent = ''; }
+    }
+    function addPos(p) {
+      p = p || {};
+      var all = posBox.querySelectorAll('.pos');
+      var prevProj = all.length ? all[all.length - 1].querySelector('.f-proj').value : '';
+      var div = document.createElement('section');
+      div.className = 'card pos';
+      div.innerHTML =
+        '<div class="posh"><b class="num"></b><button class="del" type="button">Удалить</button></div>' +
+        '<label class="f">Наименование ТМЦ</label>' +
+        '<div class="sug"><input class="in req f-name" placeholder="Начните вводить название" autocomplete="off"><div class="list hidden"></div></div>' +
+        '<div class="hint nhint"></div>' +
+        '<div class="row2">' +
+          '<label class="f">Потребное количество<input class="in req f-qty" inputmode="decimal" autocomplete="off"></label>' +
+          '<label class="f">Ед. изм.<input class="in req f-unit" autocomplete="off"></label>' +
+        '</div>' +
+        '<label class="f">Шифр проекта</label>' +
+        '<div class="sug"><input class="in req f-proj" placeholder="Например 01UGT или 0902" autocomplete="off"><div class="list hidden"></div></div>' +
+        '<div class="hint phint"></div>' +
+        '<div class="ulh"><label class="f" style="margin:0">Место выгрузки</label><button class="mic" type="button">🎤 Голосом</button></div>' +
+        '<textarea class="in f-unload" rows="2" placeholder="Куда привезти, можно подробно"></textarea>' +
+        '<div class="hint uhint"></div>';
+      posBox.appendChild(div);
+      var name = div.querySelector('.f-name'), qty = div.querySelector('.f-qty'), unit = div.querySelector('.f-unit'),
+          proj = div.querySelector('.f-proj'), unload = div.querySelector('.f-unload');
+      name.value = p.name || ''; qty.value = p.qty || ''; unit.value = p.unit || ''; proj.value = p.proj || prevProj; unload.value = p.unload || '';
+      div.querySelector('.mic').onclick = function () { voiceInput(unload, div.querySelector('.uhint'), changed); };
+      var lists = div.querySelectorAll('.list');
+      attachSuggest(name, lists[0], itemSource, function (r) { name.value = r.value; if (r.unit) unit.value = r.unit; checkName(div); changed(); qty.focus(); });
+      attachSuggest(proj, lists[1], projSource, function (r) { proj.value = r.value; checkProj(div); changed(); });
+      name.addEventListener('input', function () { checkName(div); });
+      proj.addEventListener('input', function () { checkProj(div); });
+      qty.addEventListener('input', function () { qty.classList.remove('bad'); });
+      div.querySelector('.del').onclick = function () {
+        if (posBox.querySelectorAll('.pos').length <= 1) { name.value = qty.value = unit.value = proj.value = unload.value = ''; checkName(div); checkProj(div); }
+        else div.parentNode.removeChild(div);
+        renumber(); changed();
+      };
+      checkName(div); checkProj(div); renumber();
+      return div;
+    }
+    (data.pos && data.pos.length ? data.pos : [{}]).forEach(addPos);
+    addBtn.onclick = function () { var d = addPos(); changed(); d.querySelector('.f-name').focus(); };
+    setTimeout(function () { guide(container); }, 0);
+
+    return {
+      collect: function () {
+        var o = { pos: Array.prototype.map.call(posBox.querySelectorAll('.pos'), function (p) {
+          return { name: p.querySelector('.f-name').value, qty: p.querySelector('.f-qty').value, unit: p.querySelector('.f-unit').value,
+                   proj: p.querySelector('.f-proj').value, unload: p.querySelector('.f-unload').value };
+        }) };
+        if (head) { o.author = head.querySelector('.f-fio').value; o.date = head.querySelector('.f-date').value; o.mol = head.querySelector('.f-mol').value; }
+        return o;
+      },
+      // возвращает { errs:[], data }
+      validate: function () {
+        var errs = [], out = {};
+        if (head) {
+          var fio = head.querySelector('.f-fio'), date = head.querySelector('.f-date'), mol = head.querySelector('.f-mol');
+          if (!fio.value.trim()) { errs.push('Укажите ФИО'); fio.classList.add('bad'); }
+          if (!date.value) { errs.push('Укажите дату'); date.classList.add('bad'); }
+          var m = findMol(mol.value);
+          if (!m) { errs.push('Выберите код МОЛ из списка'); mol.classList.add('bad'); }
+          out.author = fio.value.trim(); out.date = fmtDate(date.value); out.mol = m ? m.code : '';
+        }
+        var pos = [], n = 0;
+        Array.prototype.forEach.call(posBox.querySelectorAll('.pos'), function (p) {
+          var nm = p.querySelector('.f-name').value.trim(), qv = p.querySelector('.f-qty').value.trim(),
+              un = p.querySelector('.f-unit').value.trim(), pj = p.querySelector('.f-proj').value.trim(), ul = p.querySelector('.f-unload').value.trim();
+          if (!nm && !qv && !ul) return;
+          n++;
+          if (!nm) { errs.push('Позиция ' + n + ': нет наименования'); p.querySelector('.f-name').classList.add('bad'); }
+          if (!/^\d+([.,]\d+)?$/.test(qv) || !(parseFloat(qv.replace(',', '.')) > 0)) { errs.push('Позиция ' + n + ': укажите количество'); p.querySelector('.f-qty').classList.add('bad'); }
+          var pr = findProj(pj);
+          if (!pr) { errs.push('Позиция ' + n + ': выберите шифр проекта из списка'); p.querySelector('.f-proj').classList.add('bad'); }
+          var it = findItem(nm);
+          pos.push({ name: it ? it.name.replace(/\s+/g, ' ') : nm, qty: qv.replace('.', ','), unit: un || (it && it.unit) || 'шт',
+                     proj: pr ? pr.name : pj, unload: ul, inList: !!it });
+        });
+        if (!n) errs.push('Добавьте хотя бы одну позицию');
+        out.pos = pos;
+        return { errs: errs, data: out };
+      }
+    };
+  }
+
+  function posLines(pos) {
+    return pos.map(function (p, i) {
+      return (i + 1) + '. ' + p.name + (p.inList ? '' : ' (нет в списке)') + ' — ' + p.qty + ' ' + p.unit + '\n' +
+        '    Шифр проекта: ' + p.proj +
+        (p.unload ? '\n    Место выгрузки: ' + p.unload : '');
+    }).join('\n\n');
+  }
+  // дата и время с увеличенным пробелом: 15.12.2026    22:31
+  function dt(s) { return String(s || '').replace(/(\d{2}\.\d{2}\.\d{4}) (\d{1,2}:\d{2})/, '$1    $2'); }
+
+  // ---------- голосовой ввод ----------
+  function voiceInput(field, hint, after) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var noVoice = 'Голосом здесь не получилось. Нажмите в поле и затем значок микрофона 🎤 на клавиатуре телефона.';
+    if (!SR) { hint.textContent = noVoice; field.focus(); return; }
+    var btn = field.parentNode.querySelector('.mic');
+    try {
+      var r = new SR(), got = false, failed = false;
+      r.lang = 'ru-RU'; r.interimResults = false; r.maxAlternatives = 1;
+      btn.classList.add('on'); btn.textContent = '● Говорите…'; hint.textContent = '';
+      r.onresult = function (e) {
+        var t = e.results[0][0].transcript || ''; got = !!t;
+        field.value = (field.value.trim() ? field.value.trim() + ' ' : '') + t;
+        after();
+      };
+      r.onerror = function () { failed = true; hint.textContent = noVoice; field.focus(); };
+      r.onend = function () { btn.classList.remove('on'); btn.textContent = '🎤 Голосом'; if (!got && !failed) { hint.textContent = noVoice; field.focus(); } };
+      r.start();
+    } catch (e) { btn.classList.remove('on'); btn.textContent = '🎤 Голосом'; hint.textContent = noVoice; field.focus(); }
+  }
+
+  // ================= НОВАЯ ЗАЯВКА =================
+  var newForm = null, editNo = null;
+  function openNewForm(data, no) {
+    editNo = no || null;
+    show('newSent', false);
+    var box = $('newForm');
+    var err = document.createElement('div');
+    err.className = 'errbox';
+    newForm = Form(box, 'author', data, function () { err.textContent = ''; if (!editNo) ls('draft', newForm.collect()); });
+    var btn = document.createElement('button');
+    btn.className = 'btn go';
+    btn.textContent = editNo ? 'Сохранить изменения №' + editNo : 'Отправить МОЛ на подтверждение';
+    box.appendChild(btn); box.appendChild(err);
+    if (editNo) {
+      var cancel = document.createElement('button');
+      cancel.className = 'btn sec'; cancel.textContent = 'Отменить изменение';
+      cancel.onclick = function () { openNewForm(ls('draft')); setTab('mine'); };
+      box.appendChild(cancel);
+    }
+    btn.onclick = function () {
+      var v = newForm.validate();
+      if (v.errs.length) { err.innerHTML = v.errs.map(esc).join('<br>'); return; }
+      ls('fio', v.data.author);
+      v.data.token = token();
+      btn.disabled = true; btn.textContent = 'Отправка…';
+      run('zSubmit', KEY, v.data, editNo).then(function (res) {
+        if (!editNo) ls('draft', null);
+        var text = 'Заявка №' + res.no + ' ждёт подтверждения МОЛ ' + res.mol + '.\n' +
+          'Составил: ' + v.data.author + ', ' + v.data.date + '\n' +
+          'Позиций: ' + v.data.pos.length + '\n' +
+          'Откройте свою ссылку МОЛ, вкладка «Для МОЛ».';
+        $('sentTitle').textContent = (editNo ? 'Изменения сохранены: заявка №' : 'Заявка №') + res.no + (editNo ? '' : ' отправлена МОЛ ' + res.mol);
+        $('sentText').textContent = text;
+        $('sentWa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+        box.innerHTML = '';
+        show('newSent', true);
+        editNo = null;
+        window.scrollTo(0, 0);
+      }, function (e) {
+        btn.disabled = false; btn.textContent = editNo ? 'Сохранить изменения №' + editNo : 'Отправить МОЛ на подтверждение';
+        err.textContent = e;
+      });
+    };
+  }
+  $('sentNew').onclick = function () { openNewForm(null); window.scrollTo(0, 0); };
+
+  // ================= МОИ ЗАЯВКИ =================
+  function loadMine() {
+    $('mineList').innerHTML = '<div class="msg">Загрузка…</div>';
+    run('zMine', KEY, token()).then(function (list) {
+      if (!list.length) { $('mineList').innerHTML = '<div class="msg">Вы ещё не отправляли заявок с этого телефона.</div>'; return; }
+      $('mineList').innerHTML = list.map(function (z) {
+        return '<section class="card" data-no="' + z.no + '">' +
+          '<div class="molbar"><div>№' + z.no + ' · ' + esc(z.date) + ' · МОЛ ' + esc(z.mol) + '</div><span class="st ' + stClass(z.status) + '">' + esc(z.status) + '</span></div>' +
+          '<div class="ztxt">' + esc(posLines(z.pos)) + '</div>' +
+          (z.status === 'Подтверждена' ? '<div class="meta">Подтвердил: ' + esc(z.who) + ', ' + esc(dt(z.confirmedAt)) + (z.changes ? '<br>Изменения МОЛ: ' + esc(z.changes) : '') + '</div>' : '') +
+          (z.status === 'Отклонена' ? '<div class="meta">Причина: ' + esc(z.reason || '—') + '</div>' : '') +
+          (z.status === 'Ждёт подтверждения' ? '<div class="bar"><button class="btn sec small" data-edit="' + z.no + '">Изменить</button><button class="btn red small" data-wd="' + z.no + '">Отозвать</button></div>' : '') +
+          (z.status !== 'Подтверждена' ? '<button class="btn red small" data-del="' + z.no + '">Удалить</button>' : '') +
+          '</section>';
+      }).join('');
+      Array.prototype.forEach.call($('mineList').querySelectorAll('[data-edit]'), function (b) {
+        b.onclick = function () {
+          var z = list.filter(function (x) { return String(x.no) === b.getAttribute('data-edit'); })[0];
+          openNewForm({ author: z.author, date: z.date, mol: z.mol, pos: z.orig }, z.no);
+          setTab('new');
+        };
+      });
+      Array.prototype.forEach.call($('mineList').querySelectorAll('[data-del]'), function (b) {
+        twoStep(b, function (done) {
+          run('zDelete', KEY, token(), +b.getAttribute('data-del')).then(function () { loadMine(); }, function (e) { done(e); });
+        });
+      });
+      Array.prototype.forEach.call($('mineList').querySelectorAll('[data-wd]'), function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          run('zWithdraw', KEY, token(), +b.getAttribute('data-wd')).then(loadMine, function (e) { b.disabled = false; alertBox(e); });
+        };
+      });
+    }, function (e) { $('mineList').innerHTML = '<div class="msg" style="color:#c62828">' + esc(e) + '</div>'; });
+  }
+  function alertBox(msg) {
+    var d = document.createElement('div'); d.className = 'errbox'; d.textContent = msg;
+    var box = curTab === 'mol' ? $('molWait') : $('mineList'); box.prepend(d);
+  }
+  $('mineRefresh').onclick = loadMine;
+
+  // ================= ДЛЯ МОЛ =================
+  var S = null;          // { session, mol, day }
+  var molData = null, meForm = null, meZ = null;
+
+  function molState() {
+    var s = ls('session');
+    S = (s && s.day === today()) ? s : null;
+    show('molLogin', !S); show('molPin', false); show('molHome', !!S); show('molEdit', false); show('molResult', false);
+    if (!S) {
+      $('lgCode').value = ls('molCode') || '';
+      guide($('molLogin'));
+    } else loadMol();
+  }
+  ['lgCode', 'lgPin'].forEach(function (id) { $(id).classList.add('req'); });
+  $('lgPin').classList.add('f-pin');
+  ['np1', 'np2'].forEach(function (id) { $(id).classList.add('req', 'f-pin'); });
+  $('molLogin').addEventListener('input', function () { guide($('molLogin')); $('lgErr').textContent = ''; });
+  $('molPin').addEventListener('input', function () { guide($('molPin')); $('npErr').textContent = ''; });
+
+  $('lgBtn').onclick = function () {
+    var code = $('lgCode').value.trim(), pin = $('lgPin').value.trim();
+    if (!findMol(code)) { $('lgErr').textContent = 'Нет такого кода МОЛ'; return; }
+    if (!/^\d{4}$/.test(pin)) { $('lgErr').textContent = 'PIN — 4 цифры'; return; }
+    $('lgBtn').disabled = true;
+    run('zLogin', KEY, code, pin).then(function (r) {
+      $('lgBtn').disabled = false; $('lgPin').value = '';
+      ls('molCode', code);
+      ls('session', { session: r.session, mol: r.mol, day: today() });
+      if (r.mustChange) { S = ls('session'); show('molLogin', false); show('molPin', true); $('np1').value = $('np2').value = ''; guide($('molPin')); }
+      else molState();
+    }, function (e) { $('lgBtn').disabled = false; $('lgErr').textContent = e; });
+  };
+  $('npBtn').onclick = function () {
+    var a = $('np1').value.trim(), b = $('np2').value.trim();
+    if (!/^\d{4}$/.test(a)) { $('npErr').textContent = 'PIN — 4 цифры'; return; }
+    if (a !== b) { $('npErr').textContent = 'PIN не совпадают'; return; }
+    $('npBtn').disabled = true;
+    run('zSetPin', KEY, ls('session').session, a).then(function () { $('npBtn').disabled = false; molState(); },
+      function (e) { $('npBtn').disabled = false; $('npErr').textContent = e; });
+  };
+  $('molOut').onclick = function () { ls('session', null); molState(); };
+
+  function sessionError(e) {
+    if (/Войдите заново/.test(e)) { ls('session', null); molState(); $('lgErr').textContent = e; return true; }
+    return false;
+  }
+
+  function loadMol() {
+    $('molWait').innerHTML = '<div class="msg">Загрузка…</div>'; $('molDone').innerHTML = '';
+    run('zMolList', KEY, S.session).then(function (d) {
+      molData = d;
+      $('molTitle').textContent = 'МОЛ ' + d.mol + (d.smu ? ' · ' + d.smu : '');
+      var who = $('molWho'), prev = ls('who');
+      who.innerHTML = '<option value="">— выберите —</option>' + d.names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
+      if (d.names.indexOf(prev) >= 0) who.value = prev;
+      show('whoWrap', d.names.length > 0);
+      $('molWait').innerHTML = '<div class="msg" style="text-align:left;padding:6px 4px"><b>Ждут подтверждения: ' + d.wait.length + '</b></div>' +
+        (d.wait.length ? d.wait.map(function (z) {
+          return '<section class="card"><div class="molbar"><div>№' + z.no + ' · ' + esc(z.date) + '</div><span class="st wait">ждёт</span></div>' +
+            '<div class="meta">Составил: ' + esc(z.author) + ' · ' + esc(dt(z.created)) + '</div>' +
+            '<div class="ztxt">' + esc(posLines(z.pos)) + '</div>' +
+            '<button class="btn go small" data-open="' + z.no + '">Открыть и подтвердить</button>' +
+            '<button class="btn red small" data-mdel="' + z.no + '">Удалить</button></section>';
+        }).join('') : '<div class="msg">Новых заявок нет</div>');
+      $('molDone').innerHTML = d.done.length ? '<div class="msg" style="text-align:left;padding:6px 4px"><b>Обработанные</b></div>' + d.done.map(function (z) {
+        return '<section class="card"><div class="molbar"><div>№' + z.no + ' · ' + esc(z.date) + '</div><span class="st ' + stClass(z.status) + '">' + esc(z.status) + '</span></div>' +
+          '<div class="meta">Составил: ' + esc(z.author) + (z.confirmedAt ? ' · подтверждена ' + esc(z.confirmedAt) : '') + '</div>' +
+          (z.status === 'Подтверждена' ? '<button class="btn sec small" data-msg="' + z.no + '">Текст для WhatsApp</button>' : '') +
+          '<button class="btn red small" data-mdel="' + z.no + '">Удалить</button></section>';
+      }).join('') : '';
+      Array.prototype.forEach.call($('molWait').querySelectorAll('[data-open]'), function (b) {
+        b.onclick = function () { openMolEdit(d.wait.filter(function (z) { return String(z.no) === b.getAttribute('data-open'); })[0]); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('#molWait [data-mdel], #molDone [data-mdel]'), function (b) {
+        twoStep(b, function (done) {
+          run('zMolDelete', KEY, S.session, +b.getAttribute('data-mdel')).then(function () { loadMol(); },
+            function (e) { if (!sessionError(e)) done(e); });
+        });
+      });
+      Array.prototype.forEach.call($('molDone').querySelectorAll('[data-msg]'), function (b) {
+        b.onclick = function () { showResult(d.done.filter(function (z) { return String(z.no) === b.getAttribute('data-msg'); })[0]); };
+      });
+    }, function (e) { if (!sessionError(e)) $('molWait').innerHTML = '<div class="msg" style="color:#c62828">' + esc(e) + '</div>'; });
+  }
+  $('molRefresh').onclick = loadMol;
+  $('molWho').onchange = function () { ls('who', $('molWho').value); };
+  $('molCreate').onclick = function () { openNewForm({ mol: S.mol, lockMol: true, author: $('molWho').value || ls('fio') || '' }); setTab('new'); };
+
+  function openMolEdit(z) {
+    meZ = z;
+    show('molHome', false); show('molEdit', true); show('meRejectBox', false); $('meErr').textContent = '';
+    $('meTitle').textContent = 'Заявка №' + z.no + ' от ' + z.date;
+    $('meMeta').textContent = 'Составил: ' + z.author + ' · ' + z.created + ' · МОЛ ' + z.mol;
+    var mw = $('meWho');
+    mw.innerHTML = $('molWho').innerHTML; mw.value = $('molWho').value;
+    show('meWhoWrap', molData.names.length > 0);
+    mw.classList.toggle('blink-g', molData.names.length > 0 && !mw.value);
+    mw.onchange = function () { $('molWho').value = mw.value; ls('who', mw.value); mw.classList.toggle('blink-g', !mw.value); $('meErr').textContent = ''; };
+    meForm = Form($('meForm'), 'mol', { pos: z.pos }, function () { $('meErr').textContent = ''; });
+    window.scrollTo(0, 0);
+  }
+  $('meBack').onclick = function () { show('molEdit', false); show('molHome', true); };
+  twoStep($('meDelete'), function (done) {
+    run('zMolDelete', KEY, S.session, meZ.no).then(function () { done(); show('molEdit', false); show('molHome', true); loadMol(); },
+      function (e) { if (!sessionError(e)) { done(); $('meErr').textContent = e; } });
+  });
+  $('meRejectOpen').onclick = function () { show('meRejectBox', true); $('meReason').focus(); };
+  $('meReject').onclick = function () {
+    $('meReject').disabled = true;
+    run('zReject', KEY, S.session, meZ.no, $('meReason').value).then(function () {
+      $('meReject').disabled = false; $('meReason').value = ''; show('molEdit', false); show('molHome', true); loadMol();
+    }, function (e) { $('meReject').disabled = false; if (!sessionError(e)) $('meErr').textContent = e; });
+  };
+  $('meConfirm').onclick = function () {
+    var v = meForm.validate();
+    if (molData.names.length && !$('meWho').value) v.errs.unshift('Выберите, кто подтверждает');
+    if (v.errs.length) { $('meErr').innerHTML = v.errs.map(esc).join('<br>'); return; }
+    $('meConfirm').disabled = true; $('meConfirm').textContent = 'Подтверждаю…';
+    run('zConfirm', KEY, S.session, meZ.no, v.data.pos, $('meWho').value).then(function (z) {
+      $('meConfirm').disabled = false; $('meConfirm').textContent = 'Подтверждаю';
+      show('molEdit', false); showResult(z); loadMol();
+    }, function (e) {
+      $('meConfirm').disabled = false; $('meConfirm').textContent = 'Подтверждаю';
+      if (!sessionError(e)) $('meErr').textContent = e;
+    });
+  };
+
+  function showResult(z) {
+    var smu = molData && molData.smu ? ' · ' + molData.smu : '';
+    var text = '*ЗАЯВКА №' + z.no + '*\n' +
+      'Дата заявки: ' + z.date + '\n' +
+      'МОЛ: ' + z.mol + smu + '\n' +
+      'Составил: ' + z.author + '\n\n' +
+      posLines(z.pos) + '\n' +
+      (z.changes ? '\nИзменения МОЛ: ' + z.changes + '\n' : '') +
+      '\n✅ *МОЛ ПОДТВЕРДИЛ* ✅\n' +
+      z.who + '\n' + dt(z.confirmedAt);
+    $('mrStamp').textContent = z.who + '\n' + dt(z.confirmedAt);
+    $('mrTitle').textContent = 'Заявка №' + z.no + ' подтверждена';
+    $('mrText').textContent = text;
+    $('mrWa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+    $('mrHint').textContent = '';
+    show('molHome', false); show('molResult', true);
+    window.scrollTo(0, 0);
+  }
+  $('mrBack').onclick = function () { show('molResult', false); show('molHome', true); };
+  $('mrCopy').onclick = function () {
+    var t = $('mrText').textContent;
+    var ok = function () { $('mrHint').textContent = 'Скопировано. Вставьте в нужный чат.'; };
+    var fb = function () {
+      var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ok(); } catch (e) { $('mrHint').textContent = 'Выделите текст выше пальцем и скопируйте.'; }
+      document.body.removeChild(ta);
+    };
+    try { navigator.clipboard.writeText(t).then(ok, fb); } catch (e) { fb(); }
+  };
+
+  // ================= вкладки и запуск =================
+  function setTab(t) {
+    curTab = t;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+    ['new', 'mine', 'mol'].forEach(function (x) { show('v-' + x, x === t); });
+    if (t === 'mine') loadMine();
+    if (t === 'mol') molState();
+    if (t === 'new') guide($('newForm'));
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.onclick = function () { setTab(b.getAttribute('data-tab')); }; });
+
+  function start(raw) {
+    show('loading', false);
+    if (!raw) { show('loading', true); $('loading').textContent = 'Списки ещё не загружены на сервер.'; return; }
+    var d = JSON.parse(raw);
+    R = {
+      items: d.items.map(function (x) { var k = key(x[0]); return { name: x[0], unit: x[1], k: k, ck: compact(k) }; }),
+      proj: ['0902'].concat(d.proj.filter(function (p) { return key(p) !== '0902'; })).map(function (p) { var k = key(p); return { name: p, k: k, ck: compact(k) }; }),
+      mol: d.mol.map(function (m) { return { code: m[0], smu: m[1], names: m[2] || [], k: key(m[0] + ' ' + m[1]) }; })
+    };
+    $('ts').textContent = 'Списки на ' + (d.ts || '?');
+    openNewForm(ls('draft'));
+    setTab('new');
+  }
+  if (!document.body.getAttribute('data-mode')) {
+    run('zMode', KEY).then(function (m) { if (m === 'mol') { IS_MOL = true; molTab.classList.remove('hidden'); } }, function () {});
+  }
+  run('getRefs', KEY).then(start, function (e) { $('loading').innerHTML = '<span style="color:#c62828">Ошибка загрузки: ' + esc(e) + '</span>'; });
+})();
+</script>
+</body>
+</html>

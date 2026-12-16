@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --bg: #eceff1; --panel: #ffffff; --ink: #1c2329; --muted: #5f6b74; --line: #d5dbe0;
+    --head: #2f3b45; --accent: #1e6fd9; --chip: #e3e8ec;
+    --top: #b5ebe4; --top-ink: #0d4f47;
+  }
+  :root { --fs-search: 16px; }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); width: 100%; max-width: 100%; overflow-x: hidden;
+    font: 15px/1.35 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-text-size-adjust: none; -moz-text-size-adjust: none; text-size-adjust: none; }
+  header { background: var(--top); color: var(--top-ink); border-bottom: 1px solid #8fd8cf; padding: 5px 10px 6px; position: sticky; top: 0; z-index: 5; }
+  .hrow { position: relative; display: flex; align-items: center; justify-content: center; min-height: 28px; }
+  h1 { font-size: 18.6px; margin: 0; letter-spacing: .2px; color: #0b5d1e; text-align: center; line-height: 1.2; }
+  .hrow .iconbtn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+  .ts { font-size: 14px; color: var(--top-ink); margin-top: 0; text-align: center; line-height: 1.25; }
+  .ts.old { color: #a35a00; }
+  .iconbtn { background: rgba(255,255,255,.55); color: var(--top-ink); border: 0; border-radius: 8px;
+    min-width: 36px; height: 30px; font-size: 17px; padding: 0; }
+  .tabs { display: flex; gap: 4px; margin-top: 5px; padding: 0; }
+  .tab { flex: 1 1 auto; white-space: nowrap; border: 1.5px dashed #2a8c80; background: rgba(255,255,255,.35); color: var(--top-ink); padding: 5px 2px; border-radius: 7px;
+    font-size: 12.2px; font-weight: 600; }
+  .st { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .st.wait { background:#fff3cd; color:#7a5300; } .st.ok { background:#d9f5e3; color:#11683a; }
+  .st.rej { background:#fdecea; color:#a31515; } .st.wd { background:#eceff1; color:#5f6b74; }
+  .ztxt { white-space: pre-wrap; font-size: 13.5px; margin-top: 5px; }
+  .tab.on { background: #fff; color: var(--top-ink); border-style: solid; border-color: #0d4f47; }
+
+  .filters { background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 12px 8px; }
+  .search { width: 100%; font-size: var(--fs-search); padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfd; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+  .grid .full { grid-column: 1 / -1; }
+  label.f { display: block; font-size: 12px; color: var(--muted); }
+  label.f input { display: block; width: 100%; margin-top: 3px; font-size: 16px; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fbfcfd; color: var(--ink); min-height: 40px; }
+  .chips { display: flex; gap: 5px; margin-top: 8px; padding-bottom: 2px; }
+  .chip { flex: 1 1 auto; border: 0; background: var(--chip); color: var(--ink); padding: 6px 4px; border-radius: 12px;
+    font-size: 12.5px; text-align: center; white-space: nowrap; }
+  .chip.on { background: var(--head); color: #fff; }
+  .frow { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .lnk { border: 0; background: none; color: var(--accent); font-size: 14px; padding: 6px 0; white-space: nowrap; }
+  @media (max-width: 340px) {
+    .filters { padding-left: 9px; padding-right: 9px; }
+    .lnk, .chk { font-size: 12.5px; } .frow { gap: 7px; flex-wrap: nowrap !important; } .chk .long { display: none; } .chk input { width: 16px; height: 16px; }
+    .search { font-size: 15px; padding: 9px 10px; }
+    .tab { font-size: 11.5px; }
+  }
+  .chk { font-size: 14px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .chk input { width: 18px; height: 18px; }
+  .spacer { flex: 1; }
+  .hidden { display: none !important; }
+
+  .summary { padding: 8px 14px; font-size: 13.5px; color: var(--muted); }
+  .summary b { color: var(--ink); }
+  .list { padding: 0 10px 24px; }
+  .card { background: var(--panel); border: 1px solid rgba(0,0,0,.09); border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; }
+  .r1 { display: flex; gap: 10px; align-items: flex-start; }
+  .nm { flex: 1; font-weight: 600; word-break: break-word; }
+  .q { flex: none; font-weight: 700; white-space: nowrap; }
+  .card.st-card .nm, .card.st-card .q { font-size: calc(var(--fs-search) * 1.056); line-height: 1.25; }
+  .note { font-size: calc(var(--fs-search) * 0.72); color: #0b3a8c; margin-top: 3px; line-height: 1.3;
+    white-space: normal; overflow: visible; overflow-wrap: anywhere; word-break: break-word; }
+  .card.dark .note { color: #cfe0ff; }
+  .meta { font-size: 13px; margin-top: 3px; opacity: .85; word-break: break-word; }
+  .more { display: block; width: 100%; padding: 12px; border: 1px dashed var(--line); background: transparent;
+    border-radius: 10px; color: var(--accent); font-size: 15px; }
+  .msg { padding: 28px 18px; text-align: center; color: var(--muted); }
+  .err { color: #b3261e; }
+</style>
+<script>
+// Подгонка под ширину экрана телефона: рамка Google бывает шире экрана
+(function () {
+  function fit() {
+    var sw = (window.screen && screen.width) || 0, w = window.innerWidth || 0;
+    var v = (sw && w > sw + 2) ? sw + 'px' : '';
+    document.documentElement.style.maxWidth = v;
+    if (document.body) document.body.style.maxWidth = v;
+  }
+  fit();
+  document.addEventListener('DOMContentLoaded', fit);
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+})();
+</script>
+<title>Склад 5.3 ДСИО</title>
+<link rel="manifest" href="manifest-sklad.json">
+<link rel="icon" href="icon-sklad-192.png">
+<link rel="apple-touch-icon" href="icon-sklad-192.png">
+<meta name="theme-color" content="#b5ebe4">
+<script src="config.js"></script>
+<script src="api.js"></script>
+</head>
+<body data-k="">
+<header>
+  <div class="hrow">
+    <h1>Склад 5.3 ДСИО</h1>
+    <button class="iconbtn" id="btnRefresh" title="Обновить">↻</button>
+  </div>
+  <div class="ts" id="ts">Загрузка…</div>
+  <div class="tabs">
+    <button class="tab on" data-tab="stock">Остатки</button>
+    <button class="tab" data-tab="vyd">Выдача</button>
+    <button class="tab" data-tab="post">Поступление</button>
+    <button class="tab" data-tab="zay">Заявки</button>
+  </div>
+</header>
+<!-- Остатки -->
+<section class="filters" id="f-stock">
+  <input class="search" id="s-q" type="search" placeholder="Поиск ТМЦ (можно несколько слов)" autocomplete="off">
+  <div class="chips" id="s-src">
+    <button class="chip on" data-src="0">Все</button>
+    <button class="chip" data-src="1">5.3.А</button>
+    <button class="chip" data-src="2">5.3.Б</button>
+    <button class="chip" data-src="3">Закладные</button>
+    <button class="chip" data-src="4">Эл.инстр.</button>
+  </div>
+  <div class="grid hidden" id="s-more">
+    <label class="f full">Проект (наименование / код)<input id="s-proj" type="search" autocomplete="off"></label>
+    <label class="f full">Серийный номер / бирка / ККС<input id="s-kks" type="search" autocomplete="off"></label>
+  </div>
+  <div class="frow">
+    <label class="chk"><input type="checkbox" id="s-zero"> Нулевые<span class="long"> остатки</span></label>
+    <span class="spacer"></span>
+    <button class="lnk" data-more="s-more">Ещё фильтры</button>
+    <button class="lnk" data-clear="stock">Очистить</button>
+  </div>
+</section>
+
+<!-- Выдача -->
+<section class="filters hidden" id="f-vyd">
+  <input class="search" id="v-tmc" type="search" placeholder="Наименование ТМЦ" autocomplete="off">
+  <div class="grid">
+    <label class="f">Дата с<input id="v-d1" type="date"></label>
+    <label class="f">Дата по<input id="v-d2" type="date"></label>
+  </div>
+  <div class="grid hidden" id="v-more">
+    <label class="f">№ МОЛ<input id="v-mol" type="search" inputmode="numeric" autocomplete="off"></label>
+    <label class="f">СМУ (подрядчик)<input id="v-smu" type="search" autocomplete="off"></label>
+    <label class="f full">Проект (наименование / код)<input id="v-proj" type="search" autocomplete="off"></label>
+    <label class="f full">Серийный номер / бирка / ККС<input id="v-kks" type="search" autocomplete="off"></label>
+  </div>
+  <div class="frow">
+    <button class="lnk" data-sort="vyd">Сначала новые</button>
+    <span class="spacer"></span>
+    <button class="lnk" data-more="v-more">Ещё фильтры</button>
+    <button class="lnk" data-clear="vyd">Очистить</button>
+  </div>
+</section>
+
+<!-- Поступление -->
+<section class="filters hidden" id="f-post">
+  <input class="search" id="p-tmc" type="search" placeholder="Наименование ТМЦ" autocomplete="off">
+  <div class="grid">
+    <label class="f">Дата с<input id="p-d1" type="date"></label>
+    <label class="f">Дата по<input id="p-d2" type="date"></label>
+  </div>
+  <div class="grid hidden" id="p-more">
+    <label class="f full">Проект (наименование / код)<input id="p-proj" type="search" autocomplete="off"></label>
+    <label class="f full">Примечание / бирка / ККС<input id="p-kks" type="search" autocomplete="off"></label>
+  </div>
+  <div class="frow">
+    <button class="lnk" data-sort="post">Сначала новые</button>
+    <span class="spacer"></span>
+    <button class="lnk" data-more="p-more">Ещё фильтры</button>
+    <button class="lnk" data-clear="post">Очистить</button>
+  </div>
+</section>
+
+<!-- Заявки -->
+<section class="filters hidden" id="f-zay">
+  <input class="search" id="z-q" type="search" placeholder="№ заявки, код МОЛ, ФИО или ТМЦ" autocomplete="off">
+  <div class="chips" id="z-st">
+    <button class="chip on" data-st="">Все</button>
+    <button class="chip" data-st="Ждёт подтверждения">Ждут</button>
+    <button class="chip" data-st="Подтверждена">Подтверждены</button>
+    <button class="chip" data-st="Отклонена">Отклонены</button>
+  </div>
+  <div class="frow"><span class="spacer"></span><button class="lnk" id="z-refresh">↻ Обновить заявки</button></div>
+</section>
+
+<div class="summary" id="summary"></div>
+<div class="list" id="list"><div class="msg">Загрузка данных…</div></div>
+<div style="text-align:center;font-size:11px;color:#9aa6ad;padding:4px 0 16px">Склад 5.3 · версия 16.12.2026-Е</div>
+
+<script>
+(function () {
+  'use strict';
+  // Ключ: со страницы Google — из шаблона; на GitHub Pages — из ссылки (?k=...), запоминается на телефоне
+  var KEY = (function (slot) {
+    var k = document.body.getAttribute('data-k') || '';
+    if (k) return k;
+    try { k = new URLSearchParams(location.search).get('k') || ''; } catch (e) { k = ''; }
+    try { if (k) localStorage.setItem(slot, k); else k = localStorage.getItem(slot) || ''; } catch (e) {}
+    return k;
+  })('sklad53_key_view');
+  var CACHE = 'sklad53_data_v1';
+  var PAGE = 150;
+  var SRC_CAP = ['', '5.3.А', '5.3.Б', 'Закладные', 'Эл.инстр.'];
+
+  var D = null;          // данные
+  var tab = 'stock';
+  var srcSel = 0;
+  var newestFirst = { vyd: true, post: true };
+  var shown = PAGE;
+  var lastRows = [];
+
+  // ---------- нормализация текста, как в программе Excel ----------
+  var LAT = { 'А': 'A', 'В': 'B', 'Е': 'E', 'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C', 'Т': 'T', 'Х': 'X' };
+  function normText(s) {
+    s = (s == null ? '' : String(s)).replace(/ /g, ' ').replace(/[\r\n]/g, ' ').replace(/ {2,}/g, ' ');
+    return s.replace(/^ +| +$/g, '').toLowerCase();
+  }
+  function lat(s) { return s.toUpperCase().replace(/[АВЕКМНОРСТХ]/g, function (c) { return LAT[c]; }); }
+  function compact(s) { return s.replace(/[\x00-\x2F\x3A-\x40\x5B-\x60\x7B-\x7F]/g, ''); }
+  function prep(s) { var a = lat(normText(s)); return [a, compact(a)]; }
+  function wordsIn(a, ca, b) {
+    var w = b.split(' ');
+    for (var i = 0; i < w.length; i++) {
+      if (!w[i]) continue;
+      if (a.indexOf(w[i]) < 0) {
+        var cw = compact(w[i]);
+        if (cw.length < 3 || ca.indexOf(cw) < 0) return false;
+      }
+    }
+    return true;
+  }
+  // фильтр: несколько значений через ";" (подходит любое)
+  function makeFilter(text, exact) {
+    var parts = String(text || '').split(';').map(function (p) { return lat(normText(p)); }).filter(Boolean);
+    if (!parts.length) return null;
+    return function (pa) {
+      for (var i = 0; i < parts.length; i++) {
+        if (exact ? pa[0] === parts[i] : wordsIn(pa[0], pa[1], parts[i])) return true;
+      }
+      return false;
+    };
+  }
+
+  // ---------- даты ----------
+  function dayNum(s) {
+    s = String(s == null ? '' : s).trim();
+    if (!s) return null;
+    var m = s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{1,4})(?:\s|$)/);
+    if (m) {
+      var d = +m[1], mo = +m[2], y = +m[3];
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      if (y < 100) y += 2000;
+      return Math.floor(Date.UTC(y, mo - 1, d) / 864e5);
+    }
+    if (/^\d+([.,]\d+)?$/.test(s)) {
+      var n = parseFloat(s.replace(',', '.'));
+      if (n > 20000 && n < 80000) return Math.floor(n) - 25569;
+    }
+    return null;
+  }
+  function inputDay(id) {
+    var v = document.getElementById(id).value;
+    if (!v) return null;
+    var p = v.split('-');
+    return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5);
+  }
+
+  // ---------- числа и цвета ----------
+  function num(x) {
+    if (typeof x === 'number') return x;
+    var n = parseFloat(String(x == null ? '' : x).replace(/\s/g, '').replace(',', '.'));
+    return isNaN(n) ? null : n;
+  }
+  function fmt(n) { return Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 3 }); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function cardStyle(hex) {
+    if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return '';
+    var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16);
+    var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return ' style="background:' + hex + ';color:' + (lum < 0.55 ? '#fff' : '#111') + ';border-color:rgba(0,0,0,.18)"';
+  }
+
+  // ---------- подготовка данных ----------
+  function prepare(raw) {
+    var d = JSON.parse(raw);
+    d.S = (d.stock || []).map(function (r) {
+      var st = String(r[7] || '');
+      return { src: r[0], name: r[1], qty: num(r[2]) || 0, unit: r[3], proj: r[4], pos: r[5], color: r[6], note: r[8] || '',
+               pName: prep(r[1]), pProj: prep(r[4]), pAll: [st, compact(st)], pKks: prep(st) };
+    });
+    // Выдача: 0 скан, 1 №, 2 дата, 3 наим., 4 кол-во, 5 ед., 6 проект, 7 столбец1, 8 подписант, 9 МОЛ, 10 СМУ, 11 склад, 12 цвет
+    d.V = (d.vyd && d.vyd.r || []).map(function (r) {
+      return { r: r, day: dayNum(r[2]), color: r[12], pName: prep(r[3]), pProj: prep(r[6]), pMol: prep(r[9]),
+               pSmu: prep(r[10]), pKks: prep(String(r[3]) + ' ' + String(r[7])) };
+    });
+    // Поступление: 0 №, 1 дата, 2 наим., 3 кол-во, 4 ед., 5 склад, 6 проект, 7 примечания, 8 цвет
+    d.P = (d.post && d.post.r || []).map(function (r) {
+      return { r: r, day: dayNum(r[1]), color: r[8], pName: prep(r[2]), pProj: prep(r[6]),
+               pKks: prep(String(r[2]) + ' ' + String(r[7])) };
+    });
+    return d;
+  }
+
+  // ---------- фильтрация ----------
+  function val(id) { return document.getElementById(id).value; }
+
+  function filterStock() {
+    var q = lat(normText(val('s-q')));
+    var fProj = makeFilter(val('s-proj')), fKks = makeFilter(val('s-kks'));
+    var zero = document.getElementById('s-zero').checked;
+    return D.S.filter(function (x) {
+      if (!zero && x.qty <= 0) return false;
+      if (srcSel && x.src !== srcSel) return false;
+      if (q && !wordsIn(x.pAll[0], x.pAll[1], q)) return false;
+      if (fProj && !fProj(x.pProj)) return false;
+      if (fKks && !fKks(x.pKks)) return false;
+      return true;
+    });
+  }
+
+  function filterRep(list, pfx, isV) {
+    var d1 = inputDay(pfx + '-d1'), d2 = inputDay(pfx + '-d2');
+    var fT = makeFilter(val(pfx + '-tmc')), fP = makeFilter(val(pfx + '-proj')), fK = makeFilter(val(pfx + '-kks'));
+    var fM = isV ? makeFilter(val('v-mol'), true) : null, fS = isV ? makeFilter(val('v-smu')) : null;
+    var hasD = d1 !== null || d2 !== null;
+    var res = list.filter(function (x) {
+      if (hasD) {
+        if (x.day === null) return false;
+        if (d1 !== null && x.day < d1) return false;
+        if (d2 !== null && x.day > d2) return false;
+      }
+      if (fT && !fT(x.pName)) return false;
+      if (fP && !fP(x.pProj)) return false;
+      if (fM && !fM(x.pMol)) return false;
+      if (fS && !fS(x.pSmu)) return false;
+      if (fK && !fK(x.pKks)) return false;
+      return true;
+    });
+    if (newestFirst[pfx === 'v' ? 'vyd' : 'post']) res = res.slice().reverse();
+    return res;
+  }
+
+  function totals(rows, getQ, getU) {
+    var m = {}, order = [];
+    rows.forEach(function (x) {
+      var q = num(getQ(x)); if (q === null) return;
+      var u = String(getU(x) || '').trim() || '—', k = normText(u);
+      if (!m[k]) { m[k] = { u: u, s: 0, n: 0 }; order.push(k); }
+      m[k].s += q; m[k].n++;
+    });
+    order.sort(function (a, b) { return m[b].n - m[a].n; });
+    return order.slice(0, 4).map(function (k) { return fmt(Math.round(m[k].s * 1000) / 1000) + ' ' + esc(m[k].u); }).join(', ');
+  }
+
+  // ---------- вывод ----------
+  function cardStock(x) {
+    var meta = [x.proj, x.pos].filter(function (s) { return String(s || '').trim(); }).map(esc).join(' · ');
+    var st = cardStyle(x.color);
+    return '<div class="card st-card' + (/color:#fff/.test(st) ? ' dark' : '') + '"' + st + '><div class="r1"><div class="nm">' + esc(x.name) +
+      '</div><div class="q">' + fmt(x.qty) + ' ' + esc(x.unit) + '</div></div>' +
+      (meta ? '<div class="meta">' + meta + '</div>' : '') +
+      (x.note ? '<div class="note">' + esc(x.note) + '</div>' : '') + '</div>';
+  }
+  function cardV(x) {
+    var r = x.r;
+    var m1 = [r[1] ? '№ ' + r[1] : '', r[2], r[9] ? 'МОЛ ' + r[9] : '', r[10]].filter(Boolean).map(esc).join(' · ');
+    var m2 = [r[6], r[8]].filter(function (s) { return String(s || '').trim(); }).map(esc).join(' · ');
+    return '<div class="card"' + cardStyle(x.color) + '><div class="r1"><div class="nm">' + esc(r[3]) +
+      '</div><div class="q">' + esc(r[4]) + ' ' + esc(r[5]) + '</div></div>' +
+      '<div class="meta">' + m1 + '</div>' + (m2 ? '<div class="meta">' + m2 + '</div>' : '') + '</div>';
+  }
+  function cardP(x) {
+    var r = x.r;
+    var m1 = [r[0] ? '№ ' + r[0] : '', r[1], r[5]].filter(function (s) { return String(s || '').trim(); }).map(esc).join(' · ');
+    var m2 = [r[6], r[7]].filter(function (s) { return String(s || '').trim(); }).map(esc).join(' · ');
+    return '<div class="card"' + cardStyle(x.color) + '><div class="r1"><div class="nm">' + esc(r[2]) +
+      '</div><div class="q">' + esc(r[3]) + ' ' + esc(r[4]) + '</div></div>' +
+      '<div class="meta">' + m1 + '</div>' + (m2 ? '<div class="meta">' + m2 + '</div>' : '') + '</div>';
+  }
+
+  function activeFilters() {
+    if (tab === 'stock') return !!(val('s-q').trim() || val('s-proj').trim() || val('s-kks').trim() || srcSel);
+    var p = tab === 'vyd' ? 'v' : 'p';
+    var ids = [p + '-tmc', p + '-d1', p + '-d2', p + '-proj', p + '-kks'].concat(tab === 'vyd' ? ['v-mol', 'v-smu'] : []);
+    return ids.some(function (id) { return val(id).trim(); });
+  }
+
+  // ---------- заявки (проверка подтверждений МОЛ) ----------
+  var Z = null, zSt = '';
+  function zClass(s) { return s === 'Подтверждена' ? 'ok' : s === 'Отклонена' ? 'rej' : s === 'Отозвана' ? 'wd' : 'wait'; }
+  function zLines(pos) {
+    return (pos || []).map(function (p, i) {
+      return (i + 1) + '. ' + p.name + (p.inList ? '' : ' (нет в списке)') + ' — ' + p.qty + ' ' + p.unit +
+        '\n    Шифр проекта: ' + p.proj + (p.unload ? '\n    Место выгрузки: ' + p.unload : '');
+    }).join('\n\n');
+  }
+  function loadZ() {
+    Z = [];
+    document.getElementById('summary').textContent = '';
+    document.getElementById('list').innerHTML = '<div class="msg">Загрузка заявок…</div>';
+    if (!(window.google && google.script && google.script.run)) { Z = window.__TEST_Z__ || []; renderZ(); return; }
+    google.script.run.withSuccessHandler(function (list) { Z = list || []; if (tab === 'zay') renderZ(); })
+      .withFailureHandler(function (e) { Z = null; document.getElementById('list').innerHTML = '<div class="msg err">' + esc(e && e.message || e) + '</div>'; })
+      .zAll(KEY);
+  }
+  function renderZ() {
+    var q = normText(val('z-q'));
+    var rows = (Z || []).filter(function (z) {
+      if (zSt && z.status !== zSt) return false;
+      if (!q) return true;
+      if (/^\d+$/.test(q) && String(z.no) === q) return true;
+      return normText([z.no, z.mol, z.author, z.who, zLines(z.pos)].join(' ')).indexOf(q) >= 0;
+    });
+    document.getElementById('summary').innerHTML = 'Заявок: <b>' + rows.length + '</b>';
+    var list = document.getElementById('list');
+    if (!rows.length) { list.innerHTML = '<div class="msg">' + (Z && Z.length ? 'Ничего не найдено' : 'Заявок пока нет') + '</div>'; return; }
+    list.innerHTML = rows.slice(0, 150).map(function (z) {
+      return '<div class="card"><div class="r1"><div class="nm">№' + z.no + ' · ' + esc(z.date) + ' · МОЛ ' + esc(z.mol) + '</div>' +
+        '<span class="st ' + zClass(z.status) + '">' + esc(z.status) + '</span></div>' +
+        '<div class="meta">Составил: ' + esc(z.author) + ' · ' + esc(z.created) + '</div>' +
+        '<div class="ztxt">' + esc(zLines(z.pos)) + '</div>' +
+        (z.status === 'Подтверждена' ? '<div class="meta"><b>✅ Подтвердил: ' + esc(z.who) + ' — ' + esc(z.confirmedAt) + '</b>' +
+          (z.changes ? '<br>Изменения МОЛ: ' + esc(z.changes) : '') + '</div>' : '') +
+        (z.status === 'Отклонена' ? '<div class="meta">Причина: ' + esc(z.reason || '—') + '</div>' : '') +
+        '</div>';
+    }).join('');
+  }
+
+  function render(resetPage) {
+    if (tab === 'zay') { renderZ(); return; }
+    if (!D) return;
+    if (resetPage) shown = PAGE;
+    var rows, card, tot = '';
+    if (tab === 'stock') {
+      rows = filterStock(); card = cardStock;
+      if (activeFilters()) tot = totals(rows, function (x) { return x.qty; }, function (x) { return x.unit; });
+    } else if (tab === 'vyd') {
+      rows = filterRep(D.V, 'v', true); card = cardV;
+      if (activeFilters()) tot = totals(rows, function (x) { return x.r[4]; }, function (x) { return x.r[5]; });
+    } else {
+      rows = filterRep(D.P, 'p', false); card = cardP;
+      if (activeFilters()) tot = totals(rows, function (x) { return x.r[3]; }, function (x) { return x.r[4]; });
+    }
+    lastRows = rows;
+    document.getElementById('summary').innerHTML = 'Найдено строк: <b>' + rows.length + '</b>' +
+      (tot ? ' · Итого: <b>' + tot + '</b>' : '');
+    var list = document.getElementById('list');
+    if (!rows.length) { list.innerHTML = '<div class="msg">Ничего не найдено</div>'; return; }
+    var html = rows.slice(0, shown).map(card).join('');
+    if (rows.length > shown) html += '<button class="more" id="btnMore">Показать ещё (' + Math.min(PAGE, rows.length - shown) + ' из ' + (rows.length - shown) + ')</button>';
+    list.innerHTML = html;
+    var bm = document.getElementById('btnMore');
+    if (bm) bm.onclick = function () { shown += PAGE; render(false); };
+  }
+
+  // ---------- загрузка ----------
+  function setTs(text, old) {
+    var el = document.getElementById('ts');
+    el.textContent = text;
+    el.className = 'ts' + (old ? ' old' : '');
+  }
+  function applyRaw(raw, fromCache) {
+    try {
+      D = prepare(raw);
+    } catch (e) {
+      document.getElementById('list').innerHTML = '<div class="msg err">Не удалось прочитать данные</div>';
+      return;
+    }
+    setTs('Данные на ' + (D.ts || '?') + (fromCache ? ' · сохранённые, обновляю…' : ''), fromCache);
+    render(true);
+  }
+  function load() {
+    setTs(D ? 'Данные на ' + (D.ts || '?') + ' · обновляю…' : 'Загрузка…', !!D);
+    var ok = function (raw) {
+      if (!raw) {
+        setTs('Нет данных', true);
+        document.getElementById('list').innerHTML = '<div class="msg">Данные ещё не отправлялись из Excel.<br>На компьютере: Alt+F8 → SyncMobile.</div>';
+        return;
+      }
+      try { localStorage.setItem(CACHE, raw); } catch (e) {}
+      applyRaw(raw, false);
+    };
+    var fail = function (err) {
+      if (/Нет доступа/.test(err && err.message || err)) {
+        D = null;
+        try { localStorage.removeItem(CACHE); localStorage.removeItem('sklad53_key_view'); } catch (e) {}
+        setTs('Нет доступа', true);
+        document.getElementById('summary').textContent = '';
+        document.getElementById('list').innerHTML = '<div class="msg err">Нет доступа. Откройте ссылку, которую вам прислали.</div>';
+        return;
+      }
+      setTs(D ? 'Данные на ' + (D.ts || '?') + ' · нет связи, показаны сохранённые' : 'Нет связи', true);
+      if (!D) document.getElementById('list').innerHTML = '<div class="msg err">Ошибка загрузки: ' + esc(err && err.message || err) + '</div>';
+    };
+    if (window.google && google.script && google.script.run) {
+      google.script.run.withSuccessHandler(ok).withFailureHandler(fail).getData(KEY);
+    } else if (window.__TEST_DATA__ !== undefined) {
+      setTimeout(function () { ok(window.__TEST_DATA__); }, 50);
+    }
+  }
+
+  // ---------- события ----------
+  var timer = null;
+  function later() { clearTimeout(timer); timer = setTimeout(function () { render(true); }, 220); }
+  Array.prototype.forEach.call(document.querySelectorAll('.filters input'), function (el) {
+    el.addEventListener(el.type === 'checkbox' || el.type === 'date' ? 'change' : 'input', later);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.onclick = function () {
+      tab = b.getAttribute('data-tab');
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t === b); });
+      ['stock', 'vyd', 'post', 'zay'].forEach(function (t) { document.getElementById('f-' + t).classList.toggle('hidden', t !== tab); });
+      if (tab === 'zay' && Z === null) loadZ();
+      window.scrollTo(0, 0);
+      render(true);
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#s-src .chip'), function (c) {
+    c.onclick = function () {
+      srcSel = +c.getAttribute('data-src');
+      Array.prototype.forEach.call(document.querySelectorAll('#s-src .chip'), function (x) { x.classList.toggle('on', x === c); });
+      render(true);
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-more]'), function (b) {
+    b.onclick = function () {
+      var el = document.getElementById(b.getAttribute('data-more'));
+      el.classList.toggle('hidden');
+      b.textContent = el.classList.contains('hidden') ? 'Ещё фильтры' : 'Скрыть фильтры';
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (b) {
+    b.onclick = function () {
+      var t = b.getAttribute('data-sort');
+      newestFirst[t] = !newestFirst[t];
+      b.textContent = newestFirst[t] ? 'Сначала новые' : 'Сначала старые';
+      render(true);
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-clear]'), function (b) {
+    b.onclick = function () {
+      var sec = document.getElementById('f-' + b.getAttribute('data-clear'));
+      Array.prototype.forEach.call(sec.querySelectorAll('input'), function (i) {
+        if (i.type === 'checkbox') i.checked = false; else i.value = '';
+      });
+      if (b.getAttribute('data-clear') === 'stock') {
+        srcSel = 0;
+        Array.prototype.forEach.call(document.querySelectorAll('#s-src .chip'), function (x) { x.classList.toggle('on', x.getAttribute('data-src') === '0'); });
+      }
+      render(true);
+    };
+  });
+  document.getElementById('btnRefresh').onclick = function () { if (tab === 'zay') loadZ(); else load(); };
+  document.getElementById('z-refresh').onclick = loadZ;
+  Array.prototype.forEach.call(document.querySelectorAll('#z-st .chip'), function (c) {
+    c.onclick = function () {
+      zSt = c.getAttribute('data-st');
+      Array.prototype.forEach.call(document.querySelectorAll('#z-st .chip'), function (x) { x.classList.toggle('on', x === c); });
+      renderZ();
+    };
+  });
+
+  // сначала показать сохранённые данные (если есть), потом обновить
+  try { var c = localStorage.getItem(CACHE); if (c) applyRaw(c, true); } catch (e) {}
+  load();
+})();
+</script>
+</body>
+</html>

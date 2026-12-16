@@ -1,0 +1,24 @@
+{
+ "name": "Склад 5.3 ДСИО",
+ "short_name": "Склад 5.3",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#eceff1",
+ "theme_color": "#b5ebe4",
+ "lang": "ru",
+ "icons": [
+  {
+   "src": "icon-sklad-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-sklad-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
